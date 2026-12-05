@@ -377,10 +377,10 @@ function neofetchCommand(_args: string[], ctx: ShellCtx) {
     "   ▄▄▄▄▄▄▄▄▄▄▄    ",
   ];
   const info = [
-    <><B>vector</B><D>@</D><B>phosphor</B></>,
+    <><B>buncai</B></>,
     <D>{"──────────────────────"}</D>,
-    <><D>OS:</D> PhosphorOS 1.0 (tty1)</>,
-    <><D>Host:</D> phosphor.blog</>,
+    <><D>OS:</D> BuncaiOS 1.0 (tty1)</>,
+    <><D>Host:</D> buncai.pages.dev</>,
     <><D>Kernel:</D> markdown-3.14.0-blogsh</>,
     <><D>Shell:</D> blogsh 1.0</>,
     <><D>Theme:</D> {ctx.settings.theme} phosphor</>,
@@ -549,7 +549,7 @@ function topCommand(_args: string[], ctx: ShellCtx) {
   ctx.out(<D>top: everything running is this page. load average: 0.06 (it is mostly text)</D>);
 }
 function unameCommand(_args: string[], ctx: ShellCtx) {
-  ctx.out("PhosphorOS phosphor 1.0-blogsh #1 tty1 MONO");
+  ctx.out("BuncaiOS buncai 1.0-blogsh #1 tty1 MONO");
 }
 function openCommand(args: string[], ctx: ShellCtx) {
   ctx.out(<D>open: aliased to cat, the only browser we trust.</D>);
@@ -654,7 +654,7 @@ export interface CompletionResult {
 }
 
 const COMPLETABLE_FILE_CMDS = new Set(["cat", "man", "help", "open"]);
-const MAIL_ADDRS = ["vector@phosphor.blog", "hello@phosphor.blog"];
+const MAIL_ADDRS = ["vector@buncai.pages.dev", "hello@buncai.pages.dev"];
 
 function visibleFiles(cwd: Cwd): string[] {
   const files = postsEntries(cwd).map((e) => e.name);
@@ -722,14 +722,14 @@ const FULL_HELP = `
 HELP(1)                      blog manual                      HELP(1)
 
 NAME
-     help — the manual for phosphor-shell (blogsh)
+     help — the manual for buncai-shell (blogsh)
 
 SYNOPSIS
      help [command]
      man <command>
 
 DESCRIPTION
-     You are inside phosphor(1), a blog pretending to be a shell.
+     You are inside buncai(1), a blog pretending to be a shell.
      Everything is a file. Nothing is a feed. Type commands, get
      prose. The cursor at the bottom is the whole interface.
 
@@ -893,7 +893,7 @@ DESCRIPTION
      Ctrl+C aborts; a delivery transcript follows.
 
 EXAMPLES
-     mail                       to vector@phosphor.blog
+     mail                       to vector@buncai.pages.dev
      mail you@example.com       to somebody else, theoretically
 
 NOTES

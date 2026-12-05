@@ -1,24 +1,26 @@
-// phosphor.blog — site metadata, projects, topics, about, boot sequence.
+// buncai — site metadata, projects, topics, about, boot sequence.
 
-export const BANNER = String.raw` ___ _  _  ___  ___ ___ _  _  ___  ___
-| _ \ || |/ _ \/ __| _ \ || |/ _ \| _ \
-|  _/ __ | (_) \__ \  _/ __ | (_) |   /
-|_| |_||_|\___/|___/_| |_||_|\___/|_|_`;
+export const BANNER = [
+  " ___ _   _ _  _  ___   _   ___ ",
+  "| _ ) | | | \\| |/ __| /_\\ |_ _|",
+  "| _ \\ |_| | .` | (__ / _ \\ | | ",
+  "|___/\\___/|_|\\_|\\___/_/ \\_\\___|",
+].join("\n");
 
 export const MOTD = [
-  "Welcome to phosphor.blog — a blog that thinks it is a shell.",
+  "Welcome to buncai — a blog that thinks it is a shell.",
   "Everything here is a file. Nothing here is a feed.",
   "Type `help` for the manual. Tab completes. Up-arrow recalls.",
 ];
 
 export const BOOT_LINES: { text: string; delay: number }[] = [
-  { text: "PHOSPHOR BIOS v3.14  (c) 1987 Phosphor Microsystems", delay: 120 },
+  { text: "BUNCAI BIOS v3.14  (c) 1987 Buncai Microsystems", delay: 120 },
   { text: "Memory test: 640K .......... OK (enough for anybody)", delay: 160 },
   { text: "Loading /boot/vmlinuz-blog ............... [ OK ]", delay: 140 },
   { text: "Mounting /dev/posts on /home/vector ....... [ OK ]", delay: 110 },
   { text: "Mounting /dev/projects .................... [ OK ]", delay: 100 },
   { text: "Mounting /dev/ego (read-only) ............. [ OK ]", delay: 110 },
-  { text: "Starting phosphor-shell 1.0 on tty1 ....... [ OK ]", delay: 120 },
+  { text: "Starting buncai-shell 1.0 on tty1 ....... [ OK ]", delay: 120 },
   { text: "Mouse support ............................. [ -- ] not found (not a bug)", delay: 90 },
   { text: "", delay: 60 },
 ];
@@ -147,7 +149,7 @@ export const TOPICS: Topic[] = [
 
 export const ABOUT = {
   handle: "vector",
-  host: "phosphor",
+  host: "buncai",
   lines: [
     ["who", "vector — terminal dweller, phosphor farmer"],
     ["writes", "about interfaces of the past to argue about interfaces of the future"],
@@ -163,7 +165,7 @@ export const ABOUT = {
     ["coffee", "overflowing (buffer has no bound)"],
     ["mouse", "in a drawer. see: i-deleted-my-mouse.md"],
   ],
-  contact: "mail vector@phosphor.blog   -- or just type: mail",
+  contact: "mail vector@buncai.pages.dev   -- or just type: mail",
   pgp: "640K 4EVR DEAD BEEF CAFE BABE (do not trust, it is vibes-based)",
 };
 

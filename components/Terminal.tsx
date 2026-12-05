@@ -1,6 +1,6 @@
 "use client";
 
-// phosphor.blog — the terminal. One TTY, one prompt, the whole blog.
+// buncai — the terminal. One TTY, one prompt, the whole blog.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { POSTS } from "@/lib/posts";
 import { PROJECTS, TOPICS } from "@/lib/site";
@@ -27,7 +27,7 @@ interface Line {
 type Mode = "boot" | "normal" | "compose";
 
 const PROMPT_USER = "vector";
-const PROMPT_HOST = "phosphor";
+const PROMPT_HOST = "buncai";
 
 function Prompt({ cwd }: { cwd: Cwd }) {
   return (
@@ -73,7 +73,7 @@ export default function Terminal() {
   // ---------- persistence ----------
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("phosphor-settings");
+      const raw = localStorage.getItem("buncai-settings");
       if (raw) {
         const s = JSON.parse(raw) as Settings;
         setSettings({ theme: s.theme ?? "green", scanlines: s.scanlines ?? true, sound: s.sound ?? false });
@@ -81,7 +81,7 @@ export default function Terminal() {
     } catch {}
   }, []);
   useEffect(() => {
-    try { localStorage.setItem("phosphor-settings", JSON.stringify(settings)); } catch {}
+    try { localStorage.setItem("buncai-settings", JSON.stringify(settings)); } catch {}
     sound.setEnabled(settings.sound);
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.scanlines = settings.scanlines ? "on" : "off";
@@ -125,7 +125,7 @@ export default function Terminal() {
   // ---------- boot sequence ----------
   useEffect(() => {
     const bootText: string[] = [
-      "PHOSPHOR BIOS v3.14  (c) 1987 Phosphor Microsystems",
+      "BUNCAI BIOS v3.14  (c) 1987 Buncai Microsystems",
       "Memory test: 640K .......... OK (enough for anybody)",
       "",
       "  loading /boot/vmlinuz-blog .............. [ OK ]",
@@ -158,14 +158,14 @@ export default function Terminal() {
         pushNodes([<div key="skip" className="tg-dim">(boot skipped — the phosphor was warm)</div>]);
       }
       const banner = [
-        " ___ _  _  ___  ___ ___ _  _  ___  ___ ",
-        "| _ \\ || |/ _ \\/ __| _ \\ || |/ _ \\| _ \\",
-        "|  _/ __ | (_) \\__ \\  _/ __ | (_) |   /",
-        "|_| |_||_|\\___/|___/_| |_||_|\\___/|_|_\\",
+        " ___ _   _ _  _  ___   _   ___ ",
+        "| _ ) | | | \\| |/ __| /_\\ |_ _|",
+        "| _ \\ |_| | .` | (__ / _ \\ | | ",
+        "|___/\\___/|_|\\_|\\___/_/ \\_\\___|",
       ];
       const out: React.ReactNode[] = [
         <pre key="banner" className="banner">{banner.join("\n")}</pre>,
-        <div key="m1"><B>phosphor.blog</B> — a developer blog that behaves like a shell.</div>,
+        <div key="m1"><B>buncai</B> — a developer blog that behaves like a shell.</div>,
         <div key="m2"><D>everything here is a file. nothing here is a feed. opinions are volatile.</D></div>,
         <div key="m3"><D>type </D><A>help</A><D> for the manual · </D><A>ls</A><D> to browse · Tab completes · </D><A>sound on</A><D> for keypresses</D></div>,
         <div key="m4">&nbsp;</div>,
@@ -273,7 +273,7 @@ export default function Terminal() {
     const ctx = makeCtx();
     const value = input;
     if (compose.stage === "to") {
-      const to = value.trim() || "vector@phosphor.blog";
+      const to = value.trim() || "vector@buncai.pages.dev";
       pushNodes([<div className="echo-line"><A>To: </A>{to}</div>]);
       setCompose((c) => ({ ...c, to, stage: "subject" }));
     } else if (compose.stage === "subject") {
@@ -288,9 +288,9 @@ export default function Terminal() {
         const transcript = [
           <div key="t0">&nbsp;</div>,
           <div key="t1" className="tg-dim">── smtp transcript ─────────────────────────────</div>,
-          <div key="t2"><D>helo phosphor.blog</D></div>,
-          <div key="t3"><D>250 phosphor.blog greets you</D></div>,
-          <div key="t4"><D>mail from:</D> &lt;vector@phosphor.blog&gt;</div>,
+          <div key="t2"><D>helo buncai.pages.dev</D></div>,
+          <div key="t3"><D>250 buncai.pages.dev greets you</D></div>,
+          <div key="t4"><D>mail from:</D> &lt;vector@buncai.pages.dev&gt;</div>,
           <div key="t5"><D>250 ok</D></div>,
           <div key="t6"><D>rcpt to:</D> &lt;{compose.to}&gt;</div>,
           <div key="t7"><D>250 ok — recipient exists, probably</D></div>,
@@ -467,7 +467,7 @@ export default function Terminal() {
   return (
     <div className={`crt theme-${settings.theme}`} onClick={focusInput}>
       <div className="statusbar">
-        <span className="sb-left">▚ phosphor.blog — tty1</span>
+        <span className="sb-left">▚ buncai — tty1</span>
         <span className="sb-right">
           <span className="sb-hint">type `help`</span>
           {chip("crt", settings.scanlines ? "on" : "off", () => setSettings((s) => ({ ...s, scanlines: !s.scanlines })), "toggle CRT scanlines")}

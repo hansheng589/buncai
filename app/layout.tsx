@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "phosphor.blog — a blog that behaves like a shell",
+  title: "buncai — a blog that behaves like a shell",
   description:
     "A terminal-style developer blog. Type commands: ls, cat post.md, cd topics, whoami, mail. Tab completes. The cursor blinks at 1.06s, CRT-accurate.",
 };

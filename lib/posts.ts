@@ -1,4 +1,4 @@
-// phosphor.blog — post corpus. Every post is markdown, exactly as `cat` renders it.
+// buncai — post corpus. Every post is markdown, exactly as `cat` renders it.
 
 export interface Post {
   slug: string; // filename without .md

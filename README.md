@@ -1,4 +1,4 @@
-# phosphor.blog — a developer blog that behaves like a shell
+# buncai — a developer blog that behaves like a shell
 
 A terminal-style developer blog. The entire site emulates a TTY: visitors type
 commands to navigate, output renders above a persistent prompt at the bottom.
