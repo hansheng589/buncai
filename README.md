@@ -52,3 +52,7 @@ npm start
 
 Next.js 15 (App Router) + React 19 + TypeScript. No other runtime dependencies —
 the markdown renderer, shell engine and Web Audio sounds are hand-rolled in `lib/`.
+
+## Live
+
+Deployed on Cloudflare Pages: https://buncai.pages.dev
