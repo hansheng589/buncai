@@ -18,13 +18,17 @@ import {
   DIR,
   A,
 } from "@/lib/shell";
+import {
+  cloudLogin, cloudList, cloudCreate, cloudDelete, cloudRead, cloudSave, cloudRawUrl,
+  type CloudItem,
+} from "@/lib/cloud";
 
 interface Line {
   id: number;
   node: React.ReactNode;
 }
 
-type Mode = "boot" | "normal" | "compose";
+type Mode = "boot" | "normal" | "compose" | "cloud-pass" | "cloud" | "cloud-edit";
 
 const PROMPT_USER = "vector";
 const PROMPT_HOST = "buncai";
@@ -57,6 +61,8 @@ export default function Terminal() {
   const [typing, setTyping] = useState(false);
   const [clock, setClock] = useState("--:--");
   const [win, setWin] = useState({ w: 1024, h: 768 });
+  const cloudToken = useRef<string | null>(null);
+  const [cloudFile, setCloudFile] = useState<{ name: string; lines: string[] } | null>(null);
 
   const idRef = useRef(0);
   const inputEl = useRef<HTMLInputElement | null>(null);
@@ -215,6 +221,16 @@ export default function Terminal() {
           <div key="mi1"><D>mail: composing. End the body with a single </D><A>.</A><D> on its own line — </D><A>ctrl+c</A><D> aborts.</D></div>,
         ]);
       },
+      startCloud: () => {
+        if (cloudToken.current) {
+          setMode("cloud");
+          pushNodes([<div key="cl0"><D>cloud: sudah login. ketik </D><A>help</A><D> untuk perintah, </D><A>quit</A><D> untuk keluar.</D></div>]);
+          void showCloudList();
+        } else {
+          setMode("cloud-pass");
+          pushNodes([<div key="cl0"><D>cloud storage — masukkan password:</D></div>]);
+        }
+      },
       err: (...nodes: React.ReactNode[]) => {
         pushNodes(nodes);
         sound.play("error");
@@ -254,6 +270,134 @@ export default function Terminal() {
     if (compose.stage === "subject") return <span className="prompt"><A>Subject: </A></span>;
     return <span className="prompt tg-dim">│&nbsp;</span>;
   }
+
+
+  // ---------- cloud storage ----------
+  const fmtSize = (n: number) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+  const showCloudList = useCallback(async () => {
+    const token = cloudToken.current;
+    if (!token) return;
+    try {
+      const items = await cloudList(token);
+      if (items.length === 0) {
+        pushNodes([<div key="cle"><D>(cloud kosong — buat file pertama: </D><A>new namafile.txt</A><D>)</D></div>]);
+        return;
+      }
+      pushNodes([
+        <div key="clh"><D>── cloud files ─────────────────────────────</D></div>,
+        ...items.map((it: CloudItem, i: number) => (
+          <div key={"cli" + i}>
+            {it.isDir ? <DIR>{it.name}/</DIR> : <B>{it.name}</B>}
+            <D>{`  ${it.isDir ? "" : fmtSize(it.size)}`}</D>
+          </div>
+        )),
+        <div key="clf"><D>new &lt;nama&gt; · del &lt;nama&gt; · files &lt;nama&gt; · quit</D></div>,
+      ]);
+    } catch (e) {
+      pushNodes([<div key="clerr" className="tg-red">cloud: {e instanceof Error ? e.message : "error"}</div>]);
+    }
+  }, [pushNodes]);
+
+  const handleCloudPassEnter = useCallback(async () => {
+    const password = input;
+    setInput("");
+    setCursorPos(0);
+    pushNodes([<div className="echo-line"><A>Password: </A><span className="tg-dim">{"•".repeat(password.length)}</span></div>]);
+    try {
+      cloudToken.current = await cloudLogin(password);
+      setMode("cloud");
+      pushNodes([<div key="clok"><B>cloud: login berhasil.</B> <D>ketik </D><A>help</A><D> untuk perintah, </D><A>quit</A><D> untuk keluar.</D></div>]);
+      await showCloudList();
+    } catch (e) {
+      setMode("normal");
+      pushNodes([<div key="clbad" className="tg-red">cloud: {e instanceof Error ? e.message : "login gagal"}</div>]);
+    }
+  }, [input, pushNodes, showCloudList]);
+
+  const handleCloudEnter = useCallback(async () => {
+    const raw = input.trim();
+    setInput("");
+    setCursorPos(0);
+    pushNodes([<div className="echo-line"><span className="prompt"><span className="tg-cyan">cloud</span><span className="tg-dim">:/$&nbsp;</span></span><span>{raw}</span></div>]);
+    if (!raw) return;
+    const token = cloudToken.current;
+    if (!token) { setMode("normal"); return; }
+    const parts = raw.split(/\s+/);
+    const cmd = parts[0].replace(/^\//, "").toLowerCase();
+    const name = parts.slice(1).join(" ").trim();
+    const needName = () => pushNodes([<div key="clnn" className="tg-red">cloud: tulis nama filenya, contoh: {cmd} catatan.txt</div>]);
+    try {
+      if (cmd === "quit" || cmd === "exit") {
+        setMode("normal");
+        pushNodes([<div key="clq"><D>cloud: keluar. sampai jumpa, boss.</D></div>]);
+      } else if (cmd === "help") {
+        pushNodes([
+          <div key="ch1"><A>new &lt;nama&gt;</A><D> — buat file baru lalu langsung edit</D></div>,
+          <div key="ch2"><A>del &lt;nama&gt;</A><D> — hapus file</D></div>,
+          <div key="ch3"><A>files &lt;nama&gt;</A><D> — buka file untuk dibaca/diedit</D></div>,
+          <div key="ch4"><A>ls</A><D> — daftar file</D></div>,
+          <div key="ch5"><A>quit</A><D> — keluar dari cloud</D></div>,
+          <div key="ch6"><D>di dalam file: ketik baris untuk menambah, </D><A>exit</A><D> untuk simpan &amp; keluar</D></div>,
+        ]);
+      } else if (cmd === "ls" || cmd === "list") {
+        await showCloudList();
+      } else if (cmd === "new") {
+        if (!name) return needName();
+        await cloudCreate(token, name);
+        setCloudFile({ name, lines: [] });
+        setMode("cloud-edit");
+        pushNodes([
+          <div key="clnew"><B>{name}</B><D> dibuat. ketik isi file baris demi baris, akhiri dengan </D><A>exit</A><D> untuk menyimpan.</D></div>,
+        ]);
+      } else if (cmd === "del" || cmd === "delete" || cmd === "rm") {
+        if (!name) return needName();
+        await cloudDelete(token, name);
+        pushNodes([<div key="cldel"><D>{name} dihapus.</D></div>]);
+        await showCloudList();
+      } else if (cmd === "files" || cmd === "open" || cmd === "cat") {
+        if (!name) return needName();
+        const content = await cloudRead(token, name);
+        const lines = content.length ? content.replace(/\n$/, "").split("\n") : [];
+        setCloudFile({ name, lines });
+        setMode("cloud-edit");
+        pushNodes([
+          <div key="clopen"><D>── {name} ─────────────────────────────</D></div>,
+          ...(lines.length ? lines.map((l, i) => <div key={"cll" + i}>{l || "\u00a0"}</div>) : [<div key="clempty"><D>(file kosong)</D></div>]),
+          <div key="clhint"><D>ketik baris untuk menambah di akhir · </D><A>exit</A><D> simpan &amp; keluar · unduh: </D><a href={cloudRawUrl(token, name)} target="_blank" rel="noreferrer">{name}</a></div>,
+        ]);
+      } else {
+        pushNodes([<div key="clunk" className="tg-red">cloud: perintah tidak dikenal: {cmd} (ketik help)</div>]);
+      }
+    } catch (e) {
+      pushNodes([<div key="clerr2" className="tg-red">cloud: {e instanceof Error ? e.message : "error"}</div>]);
+    }
+  }, [input, pushNodes, showCloudList]);
+
+  const handleCloudEditEnter = useCallback(async () => {
+    const raw = input;
+    setInput("");
+    setCursorPos(0);
+    const file = cloudFile;
+    const token = cloudToken.current;
+    if (!file || !token) { setMode("cloud"); return; }
+    const trimmed = raw.trim().replace(/^\//, "").toLowerCase();
+    if (trimmed === "exit" || trimmed === `exit ${file.name.toLowerCase()}`) {
+      pushNodes([<div className="echo-line"><span className="prompt tg-dim">│&nbsp;</span><span>{raw}</span></div>]);
+      try {
+        await cloudSave(token, file.name, file.lines.join("\n") + (file.lines.length ? "\n" : ""));
+        pushNodes([<div key="clsaved"><B>{file.name}</B><D> tersimpan ({file.lines.length} baris).</D></div>]);
+      } catch (e) {
+        pushNodes([<div key="clsaveerr" className="tg-red">cloud: {e instanceof Error ? e.message : "gagal menyimpan"}</div>]);
+      }
+      setCloudFile(null);
+      setMode("cloud");
+      await showCloudList();
+      return;
+    }
+    pushNodes([<div className="echo-line tg-dim">│ {raw || "\u00a0"}</div>]);
+    setCloudFile({ name: file.name, lines: [...file.lines, raw] });
+  }, [input, cloudFile, pushNodes, showCloudList]);
 
   // ---------- command execution ----------
   const execute = useCallback((raw: string) => {
@@ -312,6 +456,9 @@ export default function Terminal() {
     if (mode === "boot") { skipBoot(); return; }
     if (animating) { flushAnimation(); return; }
     if (mode === "compose") { handleComposeEnter(); return; }
+    if (mode === "cloud-pass") { void handleCloudPassEnter(); return; }
+    if (mode === "cloud") { void handleCloudEnter(); return; }
+    if (mode === "cloud-edit") { void handleCloudEditEnter(); return; }
     const raw = input;
     setInput("");
     setCursorPos(0);
@@ -323,7 +470,7 @@ export default function Terminal() {
     } else {
       pushNodes([<div className="echo-line"><Prompt cwd={cwd} /><span>&nbsp;</span></div>]);
     }
-  }, [mode, animating, input, cwd, execute, pushNodes, skipBoot, flushAnimation, handleComposeEnter]);
+  }, [mode, animating, input, cwd, execute, pushNodes, skipBoot, flushAnimation, handleComposeEnter, handleCloudPassEnter, handleCloudEnter, handleCloudEditEnter]);
 
   // ---------- tab completion ----------
   const handleTab = useCallback(() => {
@@ -460,9 +607,11 @@ export default function Terminal() {
 
   // ---------- ghost text ----------
   const ghost = mode === "normal" && !animating ? complete(input, cursorPos, cwd).ghost : "";
-  const before = input.slice(0, cursorPos);
-  const atChar = input.slice(cursorPos, cursorPos + 1) || "\u00a0";
-  const after = input.slice(cursorPos + 1);
+  const masked = mode === "cloud-pass";
+  const shown = masked ? "•".repeat(input.length) : input;
+  const before = shown.slice(0, cursorPos);
+  const atChar = shown.slice(cursorPos, cursorPos + 1) || "\u00a0";
+  const after = shown.slice(cursorPos + 1);
 
   return (
     <div className={`crt theme-${settings.theme}`} onClick={focusInput}>
@@ -485,6 +634,9 @@ export default function Terminal() {
         <div className="inputline">
           {mode === "normal" && <Prompt cwd={cwd} />}
           {mode === "compose" && composePrompt()}
+          {mode === "cloud-pass" && <span className="prompt"><A>Password: </A></span>}
+          {mode === "cloud" && <span className="prompt"><span className="tg-cyan">cloud</span><span className="tg-dim">:/$&nbsp;</span></span>}
+          {mode === "cloud-edit" && <span className="prompt tg-dim">{cloudFile ? cloudFile.name : ""} │&nbsp;</span>}
           <span className="input-text">
             <span>{before}</span>
             <span className={typing ? "cursor cursor-solid" : "cursor"}>{atChar}</span>

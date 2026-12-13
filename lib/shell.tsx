@@ -42,6 +42,7 @@ export interface ShellCtx {
   setScanlines: (on: boolean) => void;
   setSound: (on: boolean) => void;
   startMail: (addr: string | null) => void;
+  startCloud: () => void;
   err: (...nodes: React.ReactNode[]) => void;
 }
 
@@ -557,8 +558,7 @@ function openCommand(args: string[], ctx: ShellCtx) {
 }
 
 function cloudCommand(_args: string[], ctx: ShellCtx) {
-  ctx.out(<D>opening private cloud storage…</D>);
-  if (typeof window !== "undefined") window.open("/cloud", "_blank");
+  ctx.startCloud();
 }
 
 // ---------- registry ----------
@@ -588,7 +588,6 @@ export const COMMANDS: Command[] = [
   { name: "cowsay", brief: "a consultant, free of charge", run: cowsayCommand },
   { name: "open", brief: "alias for cat (the only browser we trust)", run: openCommand },
   { name: "cloud", brief: "open private cloud storage", run: cloudCommand },
-  { name: "/cloud", brief: "open private cloud storage", run: cloudCommand },
   { name: "man", brief: "same as help <cmd>", run: (a, ctx) => helpCommand(a, ctx) },
   // easter eggs (not in completion list below — but man knows some)
   { name: "sudo", brief: "no.", run: sudoCommand },
