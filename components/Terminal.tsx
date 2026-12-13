@@ -19,7 +19,7 @@ import {
   A,
 } from "@/lib/shell";
 import {
-  cloudLogin, cloudList, cloudCreate, cloudDelete, cloudRead, cloudSave, cloudRawUrl,
+  cloudLogin, cloudList, cloudCreate, cloudDelete, cloudRead, cloudSave, cloudRawUrl, cloudUpload, cloudDownload,
   type CloudItem,
 } from "@/lib/cloud";
 
@@ -62,6 +62,7 @@ export default function Terminal() {
   const [clock, setClock] = useState("--:--");
   const [win, setWin] = useState({ w: 1024, h: 768 });
   const cloudToken = useRef<string | null>(null);
+  const uploadEl = useRef<HTMLInputElement | null>(null);
   const [cloudFile, setCloudFile] = useState<{ name: string; lines: string[] } | null>(null);
 
   const idRef = useRef(0);
@@ -292,7 +293,7 @@ export default function Terminal() {
             <D>{`  ${it.isDir ? "" : fmtSize(it.size)}`}</D>
           </div>
         )),
-        <div key="clf"><D>new &lt;nama&gt; · del &lt;nama&gt; · files &lt;nama&gt; · quit</D></div>,
+        <div key="clf"><D>new &lt;nama&gt; · del &lt;nama&gt; · files &lt;nama&gt; · upload · download &lt;nama&gt; · quit</D></div>,
       ]);
     } catch (e) {
       pushNodes([<div key="clerr" className="tg-red">cloud: {e instanceof Error ? e.message : "error"}</div>]);
@@ -337,6 +338,8 @@ export default function Terminal() {
           <div key="ch2"><A>del &lt;nama&gt;</A><D> — hapus file</D></div>,
           <div key="ch3"><A>files &lt;nama&gt;</A><D> — buka file untuk dibaca/diedit</D></div>,
           <div key="ch4"><A>ls</A><D> — daftar file</D></div>,
+          <div key="ch7"><A>upload</A><D> — unggah file dari perangkat ini</D></div>,
+          <div key="ch8"><A>download &lt;nama&gt;</A><D> — unduh file ke perangkat ini</D></div>,
           <div key="ch5"><A>quit</A><D> — keluar dari cloud</D></div>,
           <div key="ch6"><D>di dalam file: ketik baris untuk menambah, </D><A>exit</A><D> untuk simpan &amp; keluar</D></div>,
         ]);
@@ -366,6 +369,13 @@ export default function Terminal() {
           ...(lines.length ? lines.map((l, i) => <div key={"cll" + i}>{l || "\u00a0"}</div>) : [<div key="clempty"><D>(file kosong)</D></div>]),
           <div key="clhint"><D>ketik baris untuk menambah di akhir · </D><A>exit</A><D> simpan &amp; keluar · unduh: </D><a href={cloudRawUrl(token, name)} target="_blank" rel="noreferrer">{name}</a></div>,
         ]);
+      } else if (cmd === "upload") {
+        pushNodes([<div key="clup"><D>pilih file dari perangkat kamu…</D></div>]);
+        uploadEl.current?.click();
+      } else if (cmd === "download" || cmd === "dl") {
+        if (!name) return needName();
+        await cloudDownload(token, name);
+        pushNodes([<div key="cldl"><B>{name}</B><D> diunduh ke perangkat kamu.</D></div>]);
       } else {
         pushNodes([<div key="clunk" className="tg-red">cloud: perintah tidak dikenal: {cmd} (ketik help)</div>]);
       }
@@ -643,6 +653,30 @@ export default function Terminal() {
             {after && <span>{after}</span>}
             {ghost && <span className="ghost" key={ghost}>{ghost}</span>}
           </span>
+          <input
+            ref={uploadEl}
+            type="file"
+            multiple
+            style={{ display: "none" }}
+            aria-label="upload file"
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              const token = cloudToken.current;
+              if (!token || files.length === 0) return;
+              for (const f of files) {
+                try {
+                  pushNodes([<div key={"up" + f.name}><D>mengunggah {f.name} ({fmtSize(f.size)})…</D></div>]);
+                  await cloudUpload(token, f);
+                  pushNodes([<div key={"upd" + f.name}><B>{f.name}</B><D> terunggah.</D></div>]);
+                } catch (err) {
+                  pushNodes([<div key={"upe" + f.name} className="tg-red">cloud: {err instanceof Error ? err.message : "upload gagal"}</div>]);
+                }
+              }
+              await showCloudList();
+              inputEl.current?.focus();
+            }}
+          />
           <input
             ref={inputEl}
             className="ghost-input"

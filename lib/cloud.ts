@@ -69,3 +69,29 @@ export async function cloudSave(token: string, name: string, content: string): P
 export function cloudRawUrl(token: string, name: string): string {
   return `${BASE}/raw/${encodeURIComponent(name)}?auth=${encodeURIComponent(token)}`;
 }
+
+export async function cloudUpload(token: string, file: File): Promise<void> {
+  const name = encodeURIComponent(file.name);
+  // create empty placeholder first (409 = already exists, fine), then write bytes
+  await req(token, "/resources/" + name, { method: "POST", body: "" });
+  const r = await req(token, `/resources/${name}?override=true`, {
+    method: "PUT",
+    body: file,
+  });
+  if (!r.ok) throw new Error(`upload ${file.name} gagal (${r.status})`);
+}
+
+export async function cloudDownload(token: string, name: string): Promise<void> {
+  const r = await req(token, "/raw/" + encodeURIComponent(name));
+  if (r.status === 404) throw new Error("file tidak ditemukan");
+  if (!r.ok) throw new Error(`download gagal (${r.status})`);
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
