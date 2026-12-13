@@ -556,6 +556,11 @@ function openCommand(args: string[], ctx: ShellCtx) {
   catCommand(args, ctx);
 }
 
+function cloudCommand(_args: string[], ctx: ShellCtx) {
+  ctx.out(<D>opening private cloud storage…</D>);
+  if (typeof window !== "undefined") window.open("/cloud", "_blank");
+}
+
 // ---------- registry ----------
 export interface Command {
   name: string;
@@ -582,6 +587,8 @@ export const COMMANDS: Command[] = [
   { name: "echo", brief: "say it back", run: echoCommand },
   { name: "cowsay", brief: "a consultant, free of charge", run: cowsayCommand },
   { name: "open", brief: "alias for cat (the only browser we trust)", run: openCommand },
+  { name: "cloud", brief: "open private cloud storage", run: cloudCommand },
+  { name: "/cloud", brief: "open private cloud storage", run: cloudCommand },
   { name: "man", brief: "same as help <cmd>", run: (a, ctx) => helpCommand(a, ctx) },
   // easter eggs (not in completion list below — but man knows some)
   { name: "sudo", brief: "no.", run: sudoCommand },
